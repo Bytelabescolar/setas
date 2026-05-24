@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JOGO DE SETAS</title>
+    <style>
+      :root {
+        --bg0: #09090b;
+        --bg1: #020617;
+        --fg: #f4f4f5;
+        --muted: rgba(255, 255, 255, 0.56);
+        --muted2: rgba(255, 255, 255, 0.34);
+        --border: rgba(255, 255, 255, 0.12);
+        --border2: rgba(255, 255, 255, 0.18);
+        --focus: rgba(34, 211, 238, 0.85);
+        --card: rgba(255, 255, 255, 0.04);
+        --card2: rgba(255, 255, 255, 0.06);
+        --shadow: 0 40px 120px -80px rgba(0, 0, 0, 0.95);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        color: var(--fg);
+        text-transform: uppercase;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        background:
+          radial-gradient(900px 500px at 20% 20%, rgba(34, 211, 238, 0.14), transparent 60%),
+          radial-gradient(700px 450px at 80% 30%, rgba(244, 63, 94, 0.12), transparent 55%),
+          radial-gradient(900px 650px at 50% 90%, rgba(168, 85, 247, 0.10), transparent 60%),
+          linear-gradient(180deg, var(--bg0), var(--bg1));
+      }
+
+      .grid-overlay {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        opacity: 0.55;
+        background-image:
+          radial-gradient(circle at center, rgba(255, 255, 255, 0.09), transparent 55%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        background-size: auto, 44px 44px, 44px 44px;
+      }
+
+      .wrap {
+        position: relative;
+        min-height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px 48px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 1100px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .topline {
+        width: 100%;
+        max-width: 760px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .kicker {
+        font-weight: 900;
+        letter-spacing: 0.26em;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .subkicker {
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        font-size: 12px;
+        color: var(--muted2);
+      }
+
+      .header {
+        width: 100%;
+        max-width: 760px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .header-row {
+        display: flex;
+        gap: 14px;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .title {
+        font-weight: 900;
+        letter-spacing: 0.16em;
+        font-size: 34px;
+        margin: 0;
+      }
+
+      .hint {
+        margin-top: 6px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .restart {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--fg);
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        font-size: 11px;
+        cursor: pointer;
+        transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease, background 120ms ease;
+      }
+
+      .restart:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .restart:active {
+        transform: scale(0.99);
+      }
+
+      .card {
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.2);
+        padding: 14px 16px;
+      }
+
+      .progress-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .bar {
+        margin-top: 12px;
+        height: 8px;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .bar > div {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(34, 211, 238, 0.9), rgba(217, 70, 239, 0.8), rgba(251, 113, 133, 0.85));
+        transition: width 180ms ease;
+      }
+
+      .slots {
+        width: 100%;
+        max-width: 1100px;
+      }
+
+      .slots-row {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+      }
+
+      .slot {
+        position: relative;
+        height: 74px;
+        width: 74px;
+        flex: 0 0 auto;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.28);
+        box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+        display: grid;
+        place-items: center;
+        cursor: not-allowed;
+        user-select: none;
+        transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+      }
+
+      .slot.enabled {
+        cursor: pointer;
+      }
+
+      .slot.filled {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: var(--border2);
+      }
+
+      .slot.current {
+        border-color: rgba(34, 211, 238, 0.6);
+        background: rgba(34, 211, 238, 0.1);
+      }
+
+      .slot.armed {
+        outline: 2px solid rgba(165, 243, 252, 0.75);
+        outline-offset: 2px;
+      }
+
+      .slot-index {
+        position: absolute;
+        bottom: 7px;
+        right: 10px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        color: rgba(255, 255, 255, 0.25);
+      }
+
+      .slot-icon {
+        width: 42px;
+        height: 42px;
+        filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.6));
+      }
+
+      .slot-icon path {
+        stroke-width: 3.2;
+      }
+
+      .color-up {
+        stroke: rgba(244, 114, 182, 0.98);
+      }
+
+      .color-left {
+        stroke: rgba(103, 232, 249, 0.98);
+      }
+
+      .color-down {
+        stroke: rgba(253, 230, 138, 0.98);
+      }
+
+      .color-right {
+        stroke: rgba(251, 113, 133, 0.98);
+      }
+
+      .status-line {
+        width: 100%;
+        max-width: 760px;
+        text-align: center;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.2);
+        padding: 16px 18px;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .arrows {
+        width: 100%;
+        max-width: 520px;
+      }
+
+      .arrow-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      .arrow-btn {
+        height: 76px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        box-shadow: 0 12px 40px -22px rgba(0, 0, 0, 0.9);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+      }
+
+      .arrow-btn:hover {
+        filter: brightness(1.1);
+      }
+
+      .arrow-btn:active {
+        transform: scale(0.99);
+      }
+
+      .arrow-btn[disabled] {
+        cursor: not-allowed;
+        opacity: 0.7;
+        filter: brightness(1);
+      }
+
+      .arrow-btn .icon-wrap {
+        width: 46px;
+        height: 46px;
+        border-radius: 18px;
+        background: rgba(2, 6, 23, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: grid;
+        place-items: center;
+      }
+
+      .arrow-btn svg {
+        width: 28px;
+        height: 28px;
+        filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+      }
+
+      .arrow-btn svg path {
+        stroke-width: 3.2;
+      }
+
+      .arrow-up {
+        background: linear-gradient(180deg, rgba(217, 70, 239, 0.28), rgba(34, 211, 238, 0.14), transparent);
+        border-color: rgba(244, 114, 182, 0.28);
+      }
+
+      .arrow-left {
+        background: linear-gradient(180deg, rgba(34, 211, 238, 0.28), rgba(16, 185, 129, 0.14), transparent);
+        border-color: rgba(103, 232, 249, 0.28);
+      }
+
+      .arrow-down {
+        background: linear-gradient(180deg, rgba(253, 230, 138, 0.24), rgba(251, 113, 133, 0.12), transparent);
+        border-color: rgba(253, 230, 138, 0.28);
+      }
+
+      .arrow-right {
+        background: linear-gradient(180deg, rgba(251, 113, 133, 0.24), rgba(217, 70, 239, 0.12), transparent);
+        border-color: rgba(251, 113, 133, 0.28);
+      }
+
+      .footer-tip {
+        width: 100%;
+        max-width: 760px;
+        text-align: center;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.34);
+        padding-bottom: 8px;
+      }
+
+      .end {
+        width: 100%;
+        max-width: 760px;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        background: rgba(2, 6, 23, 0.28);
+        box-shadow: var(--shadow);
+        padding: 36px 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .end h2 {
+        margin: 0;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+        font-size: 40px;
+      }
+
+      .end p {
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .cta {
+        border: 0;
+        border-radius: 18px;
+        padding: 16px 22px;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        cursor: pointer;
+        background: linear-gradient(90deg, rgba(34, 211, 238, 0.9), rgba(217, 70, 239, 0.78), rgba(251, 113, 133, 0.9));
+        color: #0a0a0a;
+        box-shadow: 0 28px 70px -45px rgba(34, 211, 238, 0.85);
+        transition: transform 120ms ease, filter 120ms ease;
+      }
+
+      .cta:hover {
+        filter: brightness(1.1);
+      }
+
+      .cta:active {
+        transform: scale(0.99);
+      }
+
+      @keyframes slot-shake {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        20% {
+          transform: translate3d(-5px, 0, 0);
+        }
+        40% {
+          transform: translate3d(5px, 0, 0);
+        }
+        60% {
+          transform: translate3d(-3px, 0, 0);
+        }
+        80% {
+          transform: translate3d(3px, 0, 0);
+        }
+        100% {
+          transform: translate3d(0, 0, 0);
+        }
+      }
+
+      @keyframes slot-pop {
+        0% {
+          transform: scale(0.96);
+        }
+        70% {
+          transform: scale(1.03);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .shake {
+        animation: slot-shake 220ms ease-in-out;
+      }
+
+      .pop {
+        animation: slot-pop 200ms ease-out;
+      }
+
+      @media (max-width: 560px) {
+        .title {
+          font-size: 30px;
+        }
+
+        .slot {
+          height: 68px;
+          width: 68px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid-overlay"></div>
+    <div class="wrap">
+      <div class="app">
+        <div class="topline">
+          <div class="kicker">SEQUÊNCIA DE SETAS</div>
+          <div class="subkicker">CLIQUE NA LACUNA DESTACADA E DEPOIS NA SETA</div>
+        </div>
+
+        <div class="header" id="header">
+          <div class="header-row">
+            <div>
+              <h1 class="title" id="phaseTitle">FASE 1 DE 5</h1>
+              <div class="hint" id="hintLine">CLIQUE NA LACUNA 5 PARA ARMAR</div>
+            </div>
+            <button class="restart" id="restartBtn" type="button">
+              REINICIAR
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="progress-row">
+              <span>PROGRESSO</span>
+              <span id="progressPct">40%</span>
+            </div>
+            <div class="bar">
+              <div id="progressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slots">
+          <div class="slots-row" id="slotsRow" aria-label="LACUNAS"></div>
+        </div>
+
+        <div class="status-line" id="statusLine">CLIQUE NA LACUNA ATUAL PARA ARMAR</div>
+
+        <div class="arrows">
+          <div class="arrow-row">
+            <button class="arrow-btn arrow-up" id="btnUp" type="button" aria-label="CIMA" disabled>
+              <span class="icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 19V5" class="color-up" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M5 12L12 5L19 12" class="color-up" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+            <button class="arrow-btn arrow-left" id="btnLeft" type="button" aria-label="ESQUERDA" disabled>
+              <span class="icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19 12H5" class="color-left" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 5L5 12L12 19" class="color-left" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+            <button class="arrow-btn arrow-down" id="btnDown" type="button" aria-label="BAIXO" disabled>
+              <span class="icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 5V19" class="color-down" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M19 12L12 19L5 12" class="color-down" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+            <button class="arrow-btn arrow-right" id="btnRight" type="button" aria-label="DIREITA" disabled>
+              <span class="icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12H19" class="color-right" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 5L19 12L12 19" class="color-right" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="footer-tip">DICA: ENTER/ESPAÇO ARMA A LACUNA • SETAS DO TECLADO ESCOLHEM A DIREÇÃO</div>
+
+        <div class="end" id="endScreen" style="display: none;">
+          <h2>FIM DE JOGO</h2>
+          <p>VOCÊ COMPLETOU AS 5 FASES</p>
+          <button class="cta" id="playAgainBtn" type="button">JOGAR NOVAMENTE</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const Direction = {
+        UP: "UP",
+        DOWN: "DOWN",
+        LEFT: "LEFT",
+        RIGHT: "RIGHT",
+      };
+
+      function cycle(pattern) {
+        return (index) => pattern[index % pattern.length];
+      }
+
+      function block(pattern, blockSize) {
+        return (index) => {
+          const blockIndex = Math.floor(index / blockSize);
+          return pattern[blockIndex % pattern.length];
+        };
+      }
+
+      const PHASES = [
+        { id: 1, getDirection: cycle([Direction.RIGHT, Direction.DOWN, Direction.LEFT, Direction.UP]) },
+        { id: 2, getDirection: cycle([Direction.UP, Direction.LEFT, Direction.DOWN, Direction.RIGHT]) },
+        { id: 3, getDirection: block([Direction.RIGHT, Direction.LEFT, Direction.DOWN, Direction.UP], 2) },
+        { id: 4, getDirection: cycle([Direction.RIGHT, Direction.DOWN, Direction.DOWN, Direction.LEFT]) },
+        { id: 5, getDirection: cycle([Direction.RIGHT, Direction.LEFT, Direction.UP, Direction.DOWN]) },
+      ];
+
+      function buildSequence(phaseId) {
+        const phase = PHASES.find((p) => p.id === phaseId);
+        if (!phase) throw new Error("PHASE NOT FOUND");
+        const seq = [];
+        for (let i = 0; i < 10; i += 1) seq.push(phase.getDirection(i));
+        return seq;
+      }
+
+      let audioCtx = null;
+      async function playErrorSound() {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state !== "running") await audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+      }
+
+      const phaseTitle = document.getElementById("phaseTitle");
+      const hintLine = document.getElementById("hintLine");
+      const statusLine = document.getElementById("statusLine");
+      const progressPct = document.getElementById("progressPct");
+      const progressFill = document.getElementById("progressFill");
+      const restartBtn = document.getElementById("restartBtn");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const endScreen = document.getElementById("endScreen");
+      const header = document.getElementById("header");
+      const slotsRow = document.getElementById("slotsRow");
+
+      const btnUp = document.getElementById("btnUp");
+      const btnDown = document.getElementById("btnDown");
+      const btnLeft = document.getElementById("btnLeft");
+      const btnRight = document.getElementById("btnRight");
+
+      function createSlotIcon(direction) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("class", "slot-icon");
+
+        const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p1.setAttribute("stroke-linecap", "round");
+        p1.setAttribute("stroke-linejoin", "round");
+        p2.setAttribute("stroke-linecap", "round");
+        p2.setAttribute("stroke-linejoin", "round");
+
+        if (direction === Direction.UP) {
+          p1.setAttribute("d", "M12 19V5");
+          p2.setAttribute("d", "M5 12L12 5L19 12");
+          p1.setAttribute("class", "color-up");
+          p2.setAttribute("class", "color-up");
+        } else if (direction === Direction.DOWN) {
+          p1.setAttribute("d", "M12 5V19");
+          p2.setAttribute("d", "M19 12L12 19L5 12");
+          p1.setAttribute("class", "color-down");
+          p2.setAttribute("class", "color-down");
+        } else if (direction === Direction.LEFT) {
+          p1.setAttribute("d", "M19 12H5");
+          p2.setAttribute("d", "M12 5L5 12L12 19");
+          p1.setAttribute("class", "color-left");
+          p2.setAttribute("class", "color-left");
+        } else if (direction === Direction.RIGHT) {
+          p1.setAttribute("d", "M5 12H19");
+          p2.setAttribute("d", "M12 5L19 12L12 19");
+          p1.setAttribute("class", "color-right");
+          p2.setAttribute("class", "color-right");
+        }
+
+        svg.appendChild(p1);
+        svg.appendChild(p2);
+        return svg;
+      }
+
+      const state = {
+        status: "PLAYING",
+        phaseId: 1,
+        sequence: [],
+        slots: [],
+        currentIndex: 4,
+        armed: false,
+        errorTick: 0,
+        popIndex: null,
+      };
+
+      function initPhase(phaseId) {
+        const sequence = buildSequence(phaseId);
+        const slots = sequence.map((d, i) => (i < 4 ? d : null));
+        state.status = "PLAYING";
+        state.phaseId = phaseId;
+        state.sequence = sequence;
+        state.slots = slots;
+        state.currentIndex = 4;
+        state.armed = false;
+        state.popIndex = null;
+      }
+
+      function restartGame() {
+        initPhase(1);
+        render();
+      }
+
+      function setArrowsEnabled(enabled) {
+        btnUp.disabled = !enabled;
+        btnDown.disabled = !enabled;
+        btnLeft.disabled = !enabled;
+        btnRight.disabled = !enabled;
+      }
+
+      function progressPercent() {
+        const filledCount = Math.max(state.currentIndex, 4);
+        return Math.round((filledCount / 10) * 100);
+      }
+
+      function slotNumber() {
+        return Math.min(state.currentIndex + 1, 10);
+      }
+
+      function armCurrentSlot(index) {
+        if (state.status !== "PLAYING") return;
+        if (index !== state.currentIndex) return;
+        state.armed = true;
+        render();
+      }
+
+      async function submitDirection(direction) {
+        if (state.status !== "PLAYING") return;
+        if (!state.armed) return;
+
+        const expected = state.sequence[state.currentIndex];
+        if (direction !== expected) {
+          state.errorTick += 1;
+          state.armed = true;
+          render(true);
+          await playErrorSound();
+          return;
+        }
+
+        state.slots[state.currentIndex] = direction;
+        state.popIndex = state.currentIndex;
+        state.currentIndex += 1;
+        state.armed = false;
+        render();
+
+        window.setTimeout(() => {
+          state.popIndex = null;
+          render();
+        }, 240);
+
+        if (state.currentIndex >= 10) {
+          if (state.phaseId >= 5) {
+            state.status = "FINISHED";
+            render();
+            return;
+          }
+          initPhase(state.phaseId + 1);
+          render();
+        }
+      }
+
+      function render(shake = false) {
+        if (state.status === "FINISHED") {
+          header.style.display = "none";
+          slotsRow.parentElement.style.display = "none";
+          statusLine.style.display = "none";
+          endScreen.style.display = "flex";
+          setArrowsEnabled(false);
+          return;
+        }
+
+        header.style.display = "";
+        slotsRow.parentElement.style.display = "";
+        statusLine.style.display = "";
+        endScreen.style.display = "none";
+
+        phaseTitle.textContent = `FASE ${state.phaseId} DE 5`;
+
+        if (state.armed) {
+          hintLine.textContent = "SELECIONADO • AGORA ESCOLHA A SETA";
+          statusLine.textContent = "ESCOLHA UMA SETA";
+        } else {
+          hintLine.textContent = `CLIQUE NA LACUNA ${slotNumber()} PARA ARMAR`;
+          statusLine.textContent = "CLIQUE NA LACUNA ATUAL PARA ARMAR";
+        }
+
+        const pct = progressPercent();
+        progressPct.textContent = `${pct}%`;
+        progressFill.style.width = `${pct}%`;
+
+        setArrowsEnabled(state.armed);
+
+        const previousScrollLeft = slotsRow.scrollLeft;
+        slotsRow.innerHTML = "";
+
+        for (let i = 0; i < 10; i += 1) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "slot";
+          btn.setAttribute("aria-label", `LACUNA ${i + 1} DE 10`);
+
+          const enabled = i === state.currentIndex;
+          if (enabled) btn.classList.add("enabled");
+          if (i === state.currentIndex) btn.classList.add("current");
+          if (i === state.currentIndex && state.armed) btn.classList.add("armed");
+          if (state.slots[i] !== null) btn.classList.add("filled");
+          if (shake && i === state.currentIndex) btn.classList.add("shake");
+          if (state.popIndex === i) btn.classList.add("pop");
+
+          btn.disabled = !enabled;
+          btn.addEventListener("click", () => armCurrentSlot(i));
+
+          if (state.slots[i] !== null) {
+            btn.appendChild(createSlotIcon(state.slots[i]));
+          }
+
+          const idx = document.createElement("span");
+          idx.className = "slot-index";
+          idx.textContent = String(i + 1);
+          btn.appendChild(idx);
+
+          slotsRow.appendChild(btn);
+        }
+
+        slotsRow.scrollLeft = previousScrollLeft;
+        const currentEl = slotsRow.querySelectorAll(".slot")[state.currentIndex];
+        if (currentEl) {
+          const rect = currentEl.getBoundingClientRect();
+          const containerRect = slotsRow.getBoundingClientRect();
+          const left = rect.left - containerRect.left;
+          if (left < 20 || left > containerRect.width - 94) {
+            currentEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        }
+      }
+
+      function keyToDirection(key) {
+        if (key === "ArrowUp") return Direction.UP;
+        if (key === "ArrowDown") return Direction.DOWN;
+        if (key === "ArrowLeft") return Direction.LEFT;
+        if (key === "ArrowRight") return Direction.RIGHT;
+        return null;
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (state.status !== "PLAYING") return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          armCurrentSlot(state.currentIndex);
+          return;
+        }
+        const dir = keyToDirection(e.key);
+        if (!dir) return;
+        e.preventDefault();
+        submitDirection(dir);
+      });
+
+      restartBtn.addEventListener("click", restartGame);
+      playAgainBtn.addEventListener("click", restartGame);
+
+      btnUp.addEventListener("click", () => submitDirection(Direction.UP));
+      btnDown.addEventListener("click", () => submitDirection(Direction.DOWN));
+      btnLeft.addEventListener("click", () => submitDirection(Direction.LEFT));
+      btnRight.addEventListener("click", () => submitDirection(Direction.RIGHT));
+
+      initPhase(1);
+      render();
+    </script>
+  </body>
+</html>
